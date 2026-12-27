@@ -272,7 +272,7 @@ function render() {
       )
       .join(
         "",
-      )}</nav><div class="sidebar-bottom"><div class="profile"><span class="avatar">${escape(initials(user.name))}</span><div><b>${escape(user.name)}</b><small>${tr(user.role)}</small></div><button aria-label="${t("Sign out", "बाहेर पडा")}" onclick="logout()" style="margin-left:auto">${icon("logout")}</button></div></div></aside><main class="main"><header class="topbar"><div class="breadcrumb">${t("Workspace", "व्यवस्थापन")} <span>/ ${tr(page)}</span></div><div class="topright"><span class="topDate">${icon("calendar")}${dateLabel(today())}</span>${languageSelect()}</div></header><div class="content">${content()}</div></main></div>`;
+      )}</nav><div class="sidebar-bottom"><div class="profile"><span class="avatar">${escape(initials(user.name))}</span><div><b>${escape(user.name)}</b>${user.name === tr(user.role) ? "" : `<small>${tr(user.role)}</small>`}</div><button aria-label="${t("Sign out", "बाहेर पडा")}" onclick="logout()" style="margin-left:auto">${icon("logout")}</button></div></div></aside><main class="main"><header class="topbar"><div class="breadcrumb">${t("Workspace", "व्यवस्थापन")} <span>/ ${tr(page)}</span></div><div class="topright"><span class="topDate">${icon("calendar")}${dateLabel(today())}</span>${languageSelect()}</div></header><div class="content">${content()}</div></main></div>`;
   labelCells();
   if (page === "Products") loadCovers();
   const search = $("#search");

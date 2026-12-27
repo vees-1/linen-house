@@ -90,7 +90,16 @@ def login():
 
 @app.get('/api/me')
 def me():
-    return jsonify(session.get('user'))
+    user=session.get('user')
+    if user:
+        with connect() as db:
+            current=db.execute('SELECT email,name,role FROM users WHERE email=%s',(user['email'],)).fetchone()
+        if not current:
+            session.clear()
+        elif current!=user:
+            session['user']=current
+        user=current
+    return jsonify(user)
 
 @app.post('/api/logout')
 def logout():
