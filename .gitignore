@@ -1,0 +1,11 @@
+tailor.db
+__pycache__/
+node_modules/
+.venv/
+.env*
+*.sqlite*
+*.db*
+*.log
+*.pem
+*.key
+.DS_Store
