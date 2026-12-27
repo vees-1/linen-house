@@ -8,6 +8,8 @@ services:
     startCommand: gunicorn production:app --bind 0.0.0.0:$PORT --workers 1 --threads 3 --timeout 60
     healthCheckPath: /healthz
     envVars:
+      - key: TZ
+        value: Asia/Kolkata
       - key: DATABASE_URL
         sync: false
       - key: SECRET_KEY
