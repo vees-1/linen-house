@@ -35,3 +35,9 @@ Use a body-only template with ten positional parameters, in this order.
 > धन्यवाद, {{1}}! लिनन हाऊसमध्ये तुमची ऑर्डर नोंदवली आहे. पत्ता {{2}}. संपर्क क्र. {{3}}. ऑर्डर नं. {{4}}. दिनांक {{5}}. डिलिव्हरी दि. {{6}}. तपशील {{7}}. एकूण ₹{{8}}, आगाऊ ₹{{9}}, बाकी ₹{{10}}. कपडे घेताना पावती सोबत आणा.
 
 Each new order makes one submission after the database transaction commits. Accepted means the provider returned a message ID. Delivery is unconfirmed. For pending or unknown submissions, check the provider before sending manually. Existing orders are never sent on startup. Keep credentials disabled for demo data.
+
+## Product photos and deleted items
+
+For an existing PostgreSQL installation apply photos_and_trash.sql before releasing the new server. New installations already have the fields in schema.sql. Product images are uploaded as JPEG previews, validated and re-encoded by the server and stored in PostgreSQL. Photo endpoints require a signed-in session.
+
+Only admins can delete or restore records. Deleted items retains records and allows recovery. An order hides its receipts from active totals. Removing a payment changes the balance without refunding money. Archived customers and stock stay linked to past orders. Deleting a purchase archives its active lots, which can be restored separately. Hiding an order or stock movement never changes on-hand stock.

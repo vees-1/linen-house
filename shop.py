@@ -26,7 +26,7 @@ def stock_details(row):
 
 def edit_stock(c,d):
  sid=int(d['id'])
- stock=c.execute('SELECT * FROM stock WHERE id=?',(sid,)).fetchone()
+ stock=c.execute('SELECT * FROM stock WHERE id=? AND deleted=0',(sid,)).fetchone()
  if not stock or dict(stock)!=d['original']:raise ValueError('Stock changed. Refresh and reopen Edit.')
  name=d['name'].strip()
  sku=d['sku'].strip()
@@ -78,7 +78,7 @@ def order_line(c,row):
  return dict(product=product['name'],quantity=int(qty),total=total,unit=row['unit'],measurements=json.loads(measures(row)),stock_id=sid,fabric_cm=fabric)
 
 def create_order(c,d,result):
- customer=c.execute('SELECT name,address,phone,whatsapp FROM customers WHERE id=?',(d['customer_id'],)).fetchone()
+ customer=c.execute('SELECT name,address,phone,whatsapp FROM customers WHERE id=? AND deleted=0',(d['customer_id'],)).fetchone()
  if not customer:raise ValueError('Select a customer.')
  contact=dict(customer)
  lines=[order_line(c,row) for row in d.get('lines',[d])]
@@ -98,7 +98,7 @@ def create_order(c,d,result):
  for line in lines:
   sid=line['stock_id']
   if not sid:continue
-  stock=c.execute('SELECT * FROM stock WHERE id=?',(sid,)).fetchone()
+  stock=c.execute('SELECT * FROM stock WHERE id=? AND deleted=0',(sid,)).fetchone()
   if not stock or stock['unit'] not in ('cm','m'):raise ValueError('Choose fabric in m or cm.')
   used=Decimal(str(line['fabric_cm']))/(100 if stock['unit']=='m' else 1)
   remaining=Decimal(str(stock['quantity']))-used
@@ -129,33 +129,98 @@ def send_confirmation(phone,values):
  except urllib.error.HTTPError:return 'failed'
  except (OSError,ValueError,KeyError,TypeError,IndexError):return 'unknown'
 
+def product_photos(c, pid):
+ row=c.execute('SELECT photos FROM products WHERE id=? AND deleted=0',(pid,)).fetchone()
+ if not row:raise LookupError('Product not found.')
+ return json.loads(row['photos'])
+
+def save_photos(c,pid,photos):
+ import base64,io
+ from PIL import Image
+ if not isinstance(photos,list) or len(photos)>4:raise ValueError('Invalid photos.')
+ saved=[]
+ previous=product_photos(c,pid)
+ for src in photos:
+  if not isinstance(src,str) or len(src)>650000 or not src.startswith('data:image/jpeg;base64,'):raise ValueError('Invalid photos.')
+  if src in previous:
+   saved.append(src)
+   continue
+  try:
+   raw=base64.b64decode(src.split(',',1)[1],validate=True)
+   with Image.open(io.BytesIO(raw),formats=['JPEG']) as image:
+    if max(image.size)>1200:raise ValueError()
+    out=io.BytesIO()
+    image.convert('RGB').save(out,'JPEG',quality=84,optimize=True)
+    if out.tell()>480000:raise ValueError()
+    saved.append('data:image/jpeg;base64,'+base64.b64encode(out.getvalue()).decode())
+  except (ValueError,OSError,Image.DecompressionBombError,OverflowError,SyntaxError):
+   raise ValueError('Invalid photos.')
+ c.execute('UPDATE products SET photos=?,photo_count=? WHERE id=?',(json.dumps(saved),len(saved),pid))
+
+def change_visibility(c,d):
+ table=d['kind']
+ if table not in ('customers','orders','products','payments','stock','movements','invoice'):raise ValueError('Invalid item.')
+ item=int(d['id'])
+ restore=d.get('restore') is True
+ if table=='invoice':
+  row=c.execute('SELECT batch FROM stock WHERE id=? AND deleted=0',(item,)).fetchone()
+  if restore or not row or not row['batch']:raise ValueError('Item changed.')
+  c.execute('UPDATE stock SET deleted=1 WHERE batch=? AND deleted=0',(row['batch'],))
+  return
+ if table=='payments' and restore:
+  row=c.execute('SELECT p.paise,o.amount,o.deleted,o.id FROM payments p JOIN orders o ON o.id=p.order_id WHERE p.id=?',(item,)).fetchone()
+  if not row or row['deleted']:raise ValueError('Restore the order first.')
+  paid=c.execute('SELECT COALESCE(SUM(paise),0) AS paid FROM payments WHERE order_id=? AND deleted=0',(row['id'],)).fetchone()['paid']
+  if paid+row['paise']>paise(row['amount']):raise ValueError('Payment exceeds the balance due.')
+ changed=c.execute('UPDATE '+table+' SET deleted=? WHERE id=? AND deleted=?',(int(not restore),item,int(restore))).rowcount
+ if not changed:raise ValueError('Item changed.')
+
 def read_shop(c,u):
-    data={t:[dict(r) for r in c.execute('SELECT * FROM '+t+' ORDER BY id')] for t in ['customers','products','payments','stock','movements']}
-    data['products']=[p for p in data['products'] if not p['deleted']]
-    data['orders']=[dict(r) for r in c.execute('SELECT orders.*,customers.name,customers.phone,COALESCE((SELECT CAST(SUM(paise) AS BIGINT) FROM payments WHERE order_id=orders.id),0) AS paid_paise FROM orders JOIN customers ON customers.id=orders.customer_id ORDER BY due,id DESC')]
-    for order in data['orders']:
-     contact=json.loads(order['contact'])
-     if contact:order.update(name=contact['name'],phone=contact['phone'])
-    data['user']=u
-    return data
+ data={t:[dict(r) for r in c.execute('SELECT * FROM '+t+' ORDER BY id')] for t in ['customers','payments','stock','movements']}
+ data['products']=[dict(r) for r in c.execute('SELECT id,name,price,unit,measurements,fabric_cm,measurement_fields,deleted,photo_count FROM products ORDER BY id')]
+ data['orders']=[dict(r) for r in c.execute('''SELECT orders.*,customers.name,customers.phone,customers.address,customers.whatsapp,
+  COALESCE((SELECT CAST(SUM(paise) AS BIGINT) FROM payments WHERE order_id=orders.id AND payments.deleted=0),0) AS paid_paise
+  FROM orders JOIN customers ON customers.id=orders.customer_id ORDER BY due,orders.id DESC''')]
+ first_payment={}
+ for payment in data['payments']:first_payment.setdefault(payment['order_id'],payment)
+ for order in data['orders']:
+  contact=json.loads(order['contact'])
+  if contact:order.update({k:contact[k] for k in ('name','phone','address','whatsapp') if k in contact})
+  if first_payment.get(order['id'],{}).get('deleted'):order['advance']=0
+ trash=[]
+ for kind,rows in list(data.items()):
+  if u['role']=='Admin':
+   for r in rows:
+    if r['deleted']:
+     trash.append(dict(kind=kind,id=r['id'],label=r.get('name') or r.get('reason') or '',order_id=r.get('order_id'),paise=r.get('paise'),sku=r.get('sku'),product=r.get('product')))
+  data[kind]=[r for r in rows if not r['deleted']]
+ active={o['id'] for o in data['orders']}
+ data['payments']=[p for p in data['payments'] if p['order_id'] in active]
+ data['archivedStock']=[dict(r) for r in c.execute('SELECT * FROM stock WHERE deleted=1 ORDER BY id')]
+ data['trash']=trash
+ data['user']=u
+ return data
 
 def write_shop(c,path,d,u):
     result={'ok':True}
     confirmation=None
-    if path=='/api/customer':
+    if path=='/api/visibility':
+     if u['role']!='Admin':raise PermissionError('Admin access required')
+     change_visibility(c,d)
+    elif path=='/api/customer':
      if not d.get('name','').strip():raise ValueError('Customer name is required.')
      digits=''.join(x for x in d.get('phone','') if x.isdigit())
      if not 10<=len(digits)<=15:raise ValueError('Enter a valid phone number.')
      if d.get('whatsapp') and not 10<=sum(x.isdigit() for x in d['whatsapp'])<=15:raise ValueError('Enter a valid phone number.')
      vals=[d['name'].strip(),d['phone'],d.get('email',''),d.get('address',''),d.get('whatsapp',''),d.get('notes','')]
      if d.get('id'):
-      c.execute('UPDATE customers SET name=?,phone=?,email=?,address=?,whatsapp=?,notes=? WHERE id=?',(*vals,int(d['id'])));result['id']=int(d['id'])
+      c.execute('UPDATE customers SET name=?,phone=?,email=?,address=?,whatsapp=?,notes=? WHERE id=? AND deleted=0',(*vals,int(d['id'])));result['id']=int(d['id'])
      else:result['id']=c.execute("INSERT INTO customers(name,phone,email,address,whatsapp,notes,measurements,unit,created) VALUES(?,?,?,?,?,?,'{}','cm',?)",(*vals,str(date.today()))).lastrowid
     elif path=='/api/order':
      confirmation=create_order(c,d,result)
     elif path=='/api/status':
      if d['status'] not in ['Pending','In progress','Ready','Delivered']:raise ValueError('Invalid status')
-     c.execute('UPDATE orders SET status=? WHERE id=?',(d['status'],d['id']))
+     c.execute('UPDATE orders SET status=? WHERE id=? AND deleted=0',(d['status'],d['id']))
     elif path=='/api/product':
      if u['role']!='Admin':raise PermissionError('Admin access required')
      if not d['name'].strip():raise ValueError('Garment name is required.')
@@ -165,14 +230,15 @@ def write_shop(c,path,d,u):
      vals=(d['name'].strip(),paise(d['price'])/100,json.dumps(fields),number(d['fabric_cm']))
      if d.get('id'):c.execute('UPDATE products SET name=?,price=?,measurement_fields=?,fabric_cm=? WHERE id=? AND deleted=0',(*vals,d['id']))
      else:result['id']=c.execute("INSERT INTO products(name,price,measurement_fields,fabric_cm,unit,measurements) VALUES(?,?,?,?,'cm','{}')",vals).lastrowid
+     if 'photos' in d:save_photos(c,int(d.get('id') or result['id']),d['photos'])
     elif path=='/api/delete-product':
      if u['role']!='Admin':raise PermissionError('Admin access required')
      changed=c.execute('UPDATE products SET deleted=1 WHERE id=? AND deleted=0',(int(d['id']),)).rowcount
      if not changed:raise ValueError('Product not found.')
     elif path=='/api/payment':
-     order=c.execute('SELECT * FROM orders WHERE id=?',(d['order_id'],)).fetchone()
+     order=c.execute('SELECT * FROM orders WHERE id=? AND deleted=0',(d['order_id'],)).fetchone()
      if not order:raise ValueError('Order not found.')
-     paid=c.execute('SELECT COALESCE(SUM(paise),0) AS paid FROM payments WHERE order_id=?',(order['id'],)).fetchone()['paid'];amount=paise(d['amount'])
+     paid=c.execute('SELECT COALESCE(SUM(paise),0) AS paid FROM payments WHERE order_id=? AND deleted=0',(order['id'],)).fetchone()['paid'];amount=paise(d['amount'])
      if not amount or amount>paise(order['amount'])-paid:raise ValueError('Payment exceeds the balance due or is zero.')
      if d['method'] not in ['Cash','UPI','Card']:raise ValueError('Choose a payment method.')
      result['payment_id']=c.execute('INSERT INTO payments(order_id,paise,method,reference,created) VALUES(?,?,?,?,?)',(order['id'],amount,d['method'],d.get('reference',''),str(date.today()))).lastrowid
@@ -187,7 +253,7 @@ def write_shop(c,path,d,u):
      edit_stock(c,d)
     elif path=='/api/adjust-stock':
      if u['role']!='Admin':raise PermissionError('Admin access required')
-     stock=c.execute('SELECT * FROM stock WHERE id=?',(d['id'],)).fetchone();change=float(d['change'])
+     stock=c.execute('SELECT * FROM stock WHERE id=? AND deleted=0',(d['id'],)).fetchone();change=float(d['change'])
      if not stock or not math.isfinite(change) or change==0 or stock['quantity']+change<0:raise ValueError('Invalid stock adjustment.')
      if stock['unit']=='pcs' and not change.is_integer():raise ValueError('Piece quantities must be whole numbers.')
      if not d.get('reason','').strip():raise ValueError('Enter a reason for this adjustment.')

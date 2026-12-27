@@ -9,10 +9,10 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 from flask import Flask, request, session, jsonify, send_from_directory, abort
 from flask_limiter import Limiter
-from shop import read_shop,write_shop,send_confirmation,wa_enabled
+from shop import product_photos,read_shop,write_shop,send_confirmation,wa_enabled
 
 app=Flask(__name__,static_folder=None)
-app.config.update(SECRET_KEY=os.environ['SECRET_KEY'],MAX_CONTENT_LENGTH=1024*1024,
+app.config.update(SECRET_KEY=os.environ['SECRET_KEY'],MAX_CONTENT_LENGTH=3072*1024,
     SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Strict',PERMANENT_SESSION_LIFETIME=timedelta(hours=10))
 if len(app.secret_key)<32:raise RuntimeError('Set a strong SECRET_KEY')
@@ -40,7 +40,7 @@ def headers(response):
     response.headers['Cache-Control']='no-store'
     response.headers['X-Content-Type-Options']='nosniff'
     response.headers['Referrer-Policy']='no-referrer'
-    response.headers['Content-Security-Policy']="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    response.headers['Content-Security-Policy']="default-src 'self'; img-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     return response
 
 @app.get('/')
@@ -96,6 +96,13 @@ def me():
 def logout():
     session.clear()
     return {'ok':True}
+
+@app.get('/api/photos/<int:pid>')
+def photos(pid):
+    if 'user' not in session:abort(401)
+    with connect() as db:
+        try:return jsonify(product_photos(Store(db),pid))
+        except LookupError:abort(404)
 
 @app.get('/api/data')
 def data():
