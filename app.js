@@ -12,6 +12,11 @@ const $ = (s) => document.querySelector(s),
         })[c],
     );
 const paths = {
+  more: "M4 12h.01 M12 12h.01 M20 12h.01",
+  trash: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7",
+  restore: "M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2",
+  stock: "M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7 4.7l9 5",
+  menu: "M3 6h18M3 12h18M3 18h18",
   scissors:
     "M6 8l14 12M6 16L20 4M8 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM8 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
   dashboard: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -164,6 +169,8 @@ async function api(path, data) {
 }
 function errorText(e) {
   const m = {
+    "Type DELETE to confirm.": "पुष्टीसाठी DELETE लिहा.",
+    "Linked to an order.": "संबंधित ऑर्डर आधी तपासा.",
     "Invalid photos.": "फोटो तपासून पुन्हा प्रयत्न करा.",
     "Restore the order first.": "आधी ऑर्डर पुन्हा आणा.",
     "Item changed.": "नोंद बदलली आहे. पान रिफ्रेश करा.",
@@ -206,7 +213,7 @@ async function refresh() {
 function login() {
   updatePageLanguage();
   $("#app").innerHTML =
-    `<div class="login"><section class="login-art">${logo()}<div><div class="tiny">${services()}</div><h1>${t("Made to fit.<br>Built for your day.", "माप अचूक.<br>काम सुरळीत.")}</h1><p>${t("Customers, measurements, orders and payments. Everything your shop needs, in one place.", "ग्राहक, मापे, ऑर्डर आणि पेमेंट. तुमच्या दुकानासाठी लागणारी माहिती एकाच ठिकाणी.")}</p></div><div class="drawing">${icon("products")}</div><small>${shopAddress()}</small></section><section class="login-main"><div class="loginbox"><div class="compactLogo">${logo()}</div>${languageSelect()}<h1 style="margin-top:25px">${t("Welcome back.", "पुन्हा स्वागत!")}</h1><p class="sub">${t("Sign in to your shop workspace.", "तुमच्या दुकानाच्या खात्यात प्रवेश करा.")}</p><form id="loginform"><label>${t("Email address", "ईमेल")}<input name="email" type="email" required autocomplete="username"></label><label>${t("Password", "पासवर्ड")}<input name="password" type="password" required autocomplete="current-password"></label><p class="error" id="loginerror"></p><button class="primary">${t("Sign in", "प्रवेश करा")} ${icon("arrow")}</button></form><p class="sub" style="margin-top:18px">${t("Staff accounts are provided by the shop owner.", "कर्मचाऱ्यांचे खाते दुकान मालकाकडून दिले जाते.")}</p></div></section></div>`;
+    `<div class="login"><section class="login-art">${logo()}<div><div class="tiny">${services()}</div><h1>${t("Made to fit.<br>Built for your day.", "माप अचूक.<br>काम सुरळीत.")}</h1><p>${t("Customers, measurements, orders and payments. Everything your shop needs, in one place.", "ग्राहक, मापे, ऑर्डर आणि पेमेंट. तुमच्या दुकानासाठी लागणारी माहिती एकाच ठिकाणी.")}</p></div><div class="patternArt" aria-hidden="true"><svg viewBox="0 0 380 320"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M118 40L164 18H216L262 40L286 143L257 150L238 87L247 276L209 286L190 260L171 286L133 276L142 87L123 150L94 143Z M164 18L190 165L216 18M157 22L137 68L162 76L145 88L190 165V260M223 22L243 68L218 76L235 88L190 165M153 193L178 191V199L153 201ZM227 193L202 191V199L227 201ZM207 120L232 116M166 32L190 53L214 32M180 45L190 68L200 45M190 68L179 102M190 68L201 102"/><circle cx="196" cy="180" r="3"/><circle cx="196" cy="220" r="3"/><path stroke-dasharray="4 5" d="M20 40H360M20 275H360M118 5V312M262 5V312M190 0V320M20 165H360"/></g></svg></div><small>${shopAddress()}</small></section><section class="login-main"><div class="loginbox"><div class="compactLogo">${logo()}</div>${languageSelect()}<h1 style="margin-top:25px">${t("Welcome back.", "पुन्हा स्वागत!")}</h1><p class="sub">${t("Sign in to your shop workspace.", "तुमच्या दुकानाच्या खात्यात प्रवेश करा.")}</p><form id="loginform"><label>${t("Email address", "ईमेल")}<input name="email" type="email" required autocomplete="username"></label><label>${t("Password", "पासवर्ड")}<input name="password" type="password" required autocomplete="current-password"></label><p class="error" id="loginerror"></p><button class="primary">${t("Sign in", "प्रवेश करा")} ${icon("arrow")}</button></form><p class="sub" style="margin-top:18px">${t("Staff accounts are provided by the shop owner.", "कर्मचाऱ्यांचे खाते दुकान मालकाकडून दिले जाते.")}</p></div></section></div>`;
   $("#loginform").onsubmit = async (e) => {
     e.preventDefault();
     try {
@@ -225,22 +232,24 @@ async function logout() {
 }
 function navigate(p) {
   page = p;
+  window.scrollTo(0, 0);
   filter = "All";
   query = "";
   render();
 }
 function render() {
+  document.querySelector(".actionPopover")?.dismiss();
   updatePageLanguage();
   $("#app").innerHTML =
-    `<div class="shell"><aside class="sidebar">${logo()}<div class="shop">${services()}</div><div class="tiny">${t("WORKSPACE", "व्यवस्थापन")}</div><nav class="nav">${[
+    `<div class="shell" data-page="${page}"><aside class="sidebar">${logo()}<button class="mobileMenu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',this.closest('aside').classList.toggle('expanded'))">${icon("menu")}${t("Menu", "मेनू")}</button><div class="shop">${services()}</div><div class="tiny">${t("WORKSPACE", "व्यवस्थापन")}</div><nav class="nav">${[
       ["Dashboard", "dashboard"],
       ["Orders", "orders"],
       ["Customers", "customers"],
       ["Products", "products"],
       ["Pending orders", "clock"],
-      ["Inventory", "products"],
+      ["Inventory", "stock"],
       ["Payments", "wallet"],
-      ...(user.role === "Admin" ? [["Deleted items", "clock"]] : []),
+      ...(user.role === "Admin" ? [["Deleted items", "trash"]] : []),
     ]
       .map(
         ([n, i]) =>
@@ -248,7 +257,8 @@ function render() {
       )
       .join(
         "",
-      )}</nav><div class="sidebar-bottom"><div class="help">${t("A place for every detail.", "प्रत्येक तपशील एकाच ठिकाणी.")}<br><small>${t("More time for your craft.", "कामासाठी अधिक वेळ.")}</small></div><div class="profile"><span class="avatar">${escape(initials(user.name))}</span><div><b>${escape(user.name)}</b><small>${tr(user.role)}</small></div><button aria-label="${t("Sign out", "बाहेर पडा")}" onclick="logout()" style="margin-left:auto">${icon("logout")}</button></div></div></aside><main class="main"><header class="topbar"><div class="breadcrumb">${t("Workspace", "व्यवस्थापन")} <span>/ ${tr(page)}</span></div><div class="topright">${languageSelect()}${dateLabel(today())}</div></header><div class="content">${content()}</div></main></div>`;
+      )}</nav><div class="sidebar-bottom"><div class="profile"><span class="avatar">${escape(initials(user.name))}</span><div><b>${escape(user.name)}</b><small>${tr(user.role)}</small></div><button aria-label="${t("Sign out", "बाहेर पडा")}" onclick="logout()" style="margin-left:auto">${icon("logout")}</button></div></div></aside><main class="main"><header class="topbar"><div class="breadcrumb">${t("Workspace", "व्यवस्थापन")} <span>/ ${tr(page)}</span></div><div class="topright"><span class="topDate">${icon("calendar")}${dateLabel(today())}</span>${languageSelect()}</div></header><div class="content">${content()}</div></main></div>`;
+  labelCells();
   if (page === "Products") loadCovers();
   const search = $("#search");
   if (search)
@@ -264,6 +274,7 @@ function render() {
             : page === "Payments"
               ? paymentRows()
               : orderRows();
+      labelCells();
     };
 }
 function heading(title, sub, buttons = "") {
@@ -300,8 +311,8 @@ function content() {
         heading(
           tr(page),
           t(
-            "From the first measurement to the final fitting.",
-            "पहिल्या मापापासून कपडे देईपर्यंत.",
+            "View measurements, update progress and record payments.",
+            "मापे पहा, स्थिती बदला आणि पेमेंट नोंदवा.",
           ),
           addButton(t("New order", "नवीन ऑर्डर"), "orderForm()"),
         ) + orderPanel()
@@ -309,20 +320,17 @@ function content() {
   }
 }
 function dashboard() {
-  const due = state.orders.filter(
-      (o) => o.status !== "Delivered" && o.due === today(),
-    ),
-    balance =
-      state.orders.reduce(
-        (a, o) => a + Math.round(o.amount * 100) - o.paid_paise,
-        0,
-      ) / 100;
+  const balance =
+    state.orders.reduce(
+      (a, o) => a + Math.round(o.amount * 100) - o.paid_paise,
+      0,
+    ) / 100;
   return (
     heading(
       t("Dashboard", "मुख्यपृष्ठ"),
       t(
-        "Your shop at a glance. Select a card to get started.",
-        "दुकानाची थोडक्यात माहिती. पुढे जाण्यासाठी कार्डवर क्लिक करा.",
+        "Orders, deliveries and stock at a glance.",
+        "ऑर्डर, डिलिव्हरी आणि साठ्याचा आढावा.",
       ),
       `<button class="secondary" onclick="customerForm()">${icon("plus")}${t("Add customer", "ग्राहक जोडा")}</button>` +
         addButton(t("New order", "नवीन ऑर्डर"), "orderForm()"),
@@ -345,15 +353,77 @@ function dashboard() {
     ]
       .map(
         ([label, value, i, target]) =>
-          `<button class="metric dashboard-link" onclick="navigate('${target}')"><span class="metric-top">${label}${icon(i)}</span><strong>${value}</strong><span class="card-link">${t("View details", "तपशील पहा")}${icon("arrow")}</span></button>`,
+          `<button class="metric dashboard-link" onclick="navigate('${target}')"><span class="metric-top">${label}${icon(i)}</span><strong>${value}</strong></button>`,
       )
-      .join(
-        "",
-      )}</div><section class="panel today-panel"><div class="panelhead"><h2>${t("Due today", "आज द्यायच्या ऑर्डर")} <span class="today-count">${due.length}</span></h2><button class="textbtn" onclick="navigate('Orders')">${t("All orders", "सर्व ऑर्डर")}${icon("arrow")}</button></div>${due.length ? due.map((o) => `<button class="today-order" onclick="orderDetail(${o.id})"><span class="today-person"><b>${escape(o.name)}</b><small>${orderNo(o.id)} · ${orderSummary(o)}</small></span>${badge(o.status)}${icon("arrow")}</button>`).join("") : `<div class="empty">${t("No deliveries due today.", "आज कोणतीही डिलिव्हरी नाही.")}</div>`}</section>`
+      .join("")}</div>${schedule()}`
   );
 }
-function orderPanel(dash = false) {
-  return `<section class="panel"><div class="panelhead"><div><h2>${t("Order book", "ऑर्डर वही")}</h2><p>${t("Work, delivery dates and balances.", "काम, डिलिव्हरी तारीख आणि बाकी रक्कम.")}</p></div>${dash ? `<button class="textbtn" onclick="navigate('Orders')">${t("View all", "सर्व पहा")} ${icon("arrow")}</button>` : ""}</div><div class="filters"><div class="tabs">${["All", "Pending", "In progress", "Ready", "Delivered"].map((s) => `<button class="${filter === s ? "selected" : ""}" onclick="filter='${s}';render()">${s === "All" ? t("All", "सर्व") : tr(s)}</button>`).join("")}</div>${searchbar(t("Name, phone or order ID…", "नाव, फोन किंवा ऑर्डर क्रमांक…"))}</div>${table([t("Customer", "ग्राहक"), t("Garment", "कपडे"), t("Due date", "डिलिव्हरी"), t("Status", "स्थिती"), t("Balance", "बाकी"), ""], orderRows())}<div class="tablefoot">${dash ? t("Next 6 matching orders", "पुढील ६ जुळणाऱ्या ऑर्डर") : t("Select an order to view measurements, record a payment or print a receipt.", "मापे, पेमेंट किंवा पावतीसाठी ऑर्डर उघडा.")}</div></section>`;
+function schedule() {
+  const open = state.orders.filter((o) => o.status !== "Delivered");
+  const overdue = open.filter((o) => o.due < today());
+  const upcoming = open.filter((o) => o.due > today());
+  const due = open.filter((o) => o.due === today());
+  const low = state.stock.filter((s) => s.quantity <= s.low);
+  const groups = [
+    [t("Today", "आज"), due],
+    [t("Overdue", "मुदत उलटली"), overdue],
+    [t("Upcoming", "पुढील"), upcoming],
+  ];
+  const active = groups.findIndex(([, orders]) => orders.length);
+  return `<div class="desk"><section class="panel timeline"><div class="panelhead"><h2>${t("Delivery schedule", "डिलिव्हरी वेळापत्रक")}</h2><button class="textbtn" onclick="navigate('Orders')">${t("All orders", "सर्व ऑर्डर")}${icon("arrow")}</button></div>
+ <div class="scheduleTabs">${groups.map(([title, rows], i) => `<button onclick="switchSchedule(${i})" aria-pressed="${i === Math.max(active, 0)}">${title}<span>${rows.length}</span></button>`).join("")}</div>
+ ${groups.map(([label, rows], i) => `<div class="dayList" ${i === Math.max(active, 0) ? "" : "hidden"}>${rows.map((o) => `<button class="today-order" onclick="orderDetail(${o.id})"><span class="avatar">${escape(initials(o.name))}</span><span class="today-person"><b>${escape(o.name)}</b><small>${orderNo(o.id)} · ${orderSummary(o)}</small></span><span class="dueCell">${badge(o.status)}<small>${dateLabel(o.due)}</small></span>${icon("arrow")}</button>`).join("") || `<div class="clearState">${icon("calendar")}<p>${t("No deliveries in this group.", "या गटात डिलिव्हरी नाहीत.")}</p></div>`}</div>`).join("")}</section>
+ <section class="panel shelf"><div class="panelhead"><h2>${t("Stock watch", "साठ्याची स्थिती")}</h2>${icon("stock")}</div>
+ <div class="shelfCount"><strong>${low.length}</strong>${t("low on stock", "वस्तूंचा साठा कमी")}</div>
+ ${
+   (low.length ? low : state.stock)
+     .slice(0, 4)
+     .map(
+       (s) =>
+         `<button class="shelfItem" onclick="openLot(${s.id})"><span>${escape(s.name)}<small>${escape(s.sku)}</small></span><b>${s.quantity} ${unitLabel(s.unit)}</b></button>`,
+     )
+     .join("") ||
+   `<p class="empty">${t("No stock yet.", "अद्याप साठा नाही.")}</p>`
+ }
+ <button class="shelfLink textbtn" onclick="navigate('Inventory')">${t("Open inventory", "साठा पहा")}${icon("arrow")}</button></section></div>`;
+}
+function switchSchedule(i) {
+  document
+    .querySelectorAll(".scheduleTabs button")
+    .forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+  document
+    .querySelectorAll(".dayList")
+    .forEach((el, j) => (el.hidden = i !== j));
+}
+function openLot(id) {
+  const lot = state.stock.find((s) => s.id === id);
+  navigate("Inventory");
+  const input = $("#search");
+  input.value = lot.sku;
+  input.dispatchEvent(new Event("input"));
+}
+function labelCells() {
+  const table = $(".content #rows")?.closest("table");
+  if (!table) return;
+  const headers = [...table.querySelectorAll("th")].map((th) => th.textContent);
+  table
+    .querySelectorAll("tbody tr")
+    .forEach((row) =>
+      [...row.cells].forEach(
+        (cell, i) => (cell.dataset.label = headers[i] || ""),
+      ),
+    );
+}
+function orderPanel() {
+  const statuses = ["All", "Pending", "In progress", "Ready", "Delivered"].map(
+    (s) => [s, s === "All" ? t("All", "सर्व") : tr(s)],
+  );
+  const filters =
+    page === "Pending orders"
+      ? ""
+      : `<div class="tabs">${statuses.map(([s, label]) => `<button aria-pressed="${filter === s}" class="${filter === s ? "selected" : ""}" onclick="filter='${s}';render()">${label}</button>`).join("")}</div>
+ <div class="mobileFilter">${select(t("Status", "स्थिती"), "statusFilter", statuses, filter, 'onchange="filter=this.value;render()"')}</div>`;
+  return `<section class="panel orderBook"><div class="filters">${filters}${searchbar(t("Name, phone or order ID…", "नाव, फोन किंवा ऑर्डर क्रमांक…"))}</div>${table([t("Customer", "ग्राहक"), t("Garment", "कपडे"), t("Due date", "डिलिव्हरी"), t("Status", "स्थिती"), t("Balance", "बाकी"), t("Actions", "कृती")], orderRows())}</section>`;
 }
 function orderRows() {
   let list = state.orders.filter(
@@ -376,7 +446,7 @@ function orderRows() {
             .map(lineSummary)
             .join(
               ", ",
-            )}</td><td>${o.due === today() ? t("Today", "आज") : dateLabel(o.due)}${o.due < today() && o.status !== "Delivered" ? `<small class="overdue">${t("Overdue", "मुदत उलटली")}</small>` : ""}</td><td>${badge(o.status)}</td><td>${money((Math.round(o.amount * 100) - o.paid_paise) / 100)}</td><td><button class="textbtn" onclick="orderDetail(${o.id})" aria-label="${orderNo(o.id)}">${icon("arrow")}</button>${removeButton("orders", o.id)}</td></tr>`,
+            )}</td><td>${o.due === today() ? t("Today", "आज") : dateLabel(o.due)}${o.due < today() && o.status !== "Delivered" ? `<small class="overdue">${t("Overdue", "मुदत उलटली")}</small>` : ""}</td><td>${badge(o.status)}</td><td>${money((Math.round(o.amount * 100) - o.paid_paise) / 100)}</td><td><div class="actionPair"><button class="viewButton" onclick="orderDetail(${o.id})" aria-label="${t("View", "पहा")} ${orderNo(o.id)}">${t("View", "पहा")}${icon("arrow")}</button>${moreAction("orders", o.id)}</div></td></tr>`,
       )
       .join("") ||
     empty(6, t("No matching orders.", "जुळणारी ऑर्डर सापडली नाही."))
@@ -415,7 +485,7 @@ function customerRows() {
       .filter((c) => customerMatches(c, query))
       .map((c) => {
         const orders = state.orders.filter((o) => o.customer_id === c.id);
-        return `<tr><td><b>${escape(c.name)}</b><small>${customerNo(c.id)} · ${dateLabel(c.created)}</small></td><td>${escape(c.phone)}<small>${escape(c.address || c.email || "—")}</small></td><td>${escape(c.notes || "—")}</td><td>${orders.length} ${t("orders", "ऑर्डर")}<small>${money(orders.reduce((a, o) => a + Math.round(o.amount * 100) - o.paid_paise, 0) / 100)} ${t("due", "बाकी")}</small></td><td><div class="row-actions"><button class="textbtn" onclick="customerForm(${c.id})">${t("View / edit", "पहा / बदला")}</button><button class="textbtn" onclick="orderForm(null,${c.id})">${t("New order", "नवीन ऑर्डर")}</button>${waButton(c)}${removeButton("customers", c.id)}</div></td></tr>`;
+        return `<tr><td><b>${escape(c.name)}</b><small>${customerNo(c.id)} · ${dateLabel(c.created)}</small></td><td>${escape(c.phone)}<small>${escape(c.address || c.email || "—")}</small></td><td>${escape(c.notes || "—")}</td><td>${orders.length} ${t("orders", "ऑर्डर")}<small>${money(orders.reduce((a, o) => a + Math.round(o.amount * 100) - o.paid_paise, 0) / 100)} ${t("due", "बाकी")}</small></td><td><div class="row-actions"><button class="textbtn" onclick="customerForm(${c.id})">${t("View / edit", "पहा / बदला")}</button><button class="textbtn" onclick="orderForm(null,${c.id})">${t("New order", "नवीन ऑर्डर")}</button>${waButton(c)}${moreAction("customers", c.id)}</div></td></tr>`;
       })
       .join("") ||
     empty(
@@ -448,7 +518,7 @@ function products() {
             .map((k) => `<span>${escape(tr(k))}</span>`)
             .join(
               "",
-            )}</div><div class="row-actions">${user.role === "Admin" ? `<button class="secondary" onclick="productForm(${p.id})">${t("Edit product", "कपड्याची माहिती बदला")}</button><button class="danger-text" onclick="confirmChange('products',${p.id})">${t("Delete product", "कपडे हटवा")}</button>` : ""}<button class="textbtn" onclick="orderForm(${p.id})">${t("New order", "नवीन ऑर्डर")}${icon("arrow")}</button></div></div>`,
+            )}</div><div class="row-actions">${user.role === "Admin" ? `<button class="secondary" onclick="productForm(${p.id})">${t("Edit product", "कपड्याची माहिती बदला")}</button>` : ""}<button class="textbtn" onclick="orderForm(${p.id})">${t("New order", "नवीन ऑर्डर")}${icon("arrow")}</button>${moreAction("products", p.id)}</div></div>`,
       )
       .join("")}</div>`
   );
@@ -471,7 +541,7 @@ function inventory() {
         .reverse()
         .map(
           (m) =>
-            `<div><b>${escape([...state.stock, ...state.archivedStock].find((s) => s.id === m.stock_id)?.name || "")}</b><span>${m.change > 0 ? "+" : ""}${displayQuantity(m.change, [...state.stock, ...state.archivedStock].find((s) => s.id === m.stock_id)?.unit)}</span><small>${escape(m.reason === "Stock edit" ? t("Stock edit", "साठा संपादित केला") : m.reason === "Opening stock" ? t("Opening stock", "सुरुवातीचा साठा") : m.reason.startsWith("Order ") ? m.reason.replace("Order", t("Order", "ऑर्डर")) : m.reason)} · ${dateLabel(m.created)}</small>${removeButton("movements", m.id)}</div>`,
+            `<div><b>${escape([...state.stock, ...state.archivedStock].find((s) => s.id === m.stock_id)?.name || "")}</b><span>${m.change > 0 ? "+" : ""}${displayQuantity(m.change, [...state.stock, ...state.archivedStock].find((s) => s.id === m.stock_id)?.unit)}</span><small>${escape(m.reason === "Stock edit" ? t("Stock edit", "साठा संपादित केला") : m.reason === "Opening stock" ? t("Opening stock", "सुरुवातीचा साठा") : m.reason.startsWith("Order ") ? m.reason.replace("Order", t("Order", "ऑर्डर")) : m.reason)} · ${dateLabel(m.created)}</small>${moreAction("movements", m.id)}</div>`,
         )
         .join("") ||
       `<p class="empty">${t("No stock movements yet.", "अद्याप साठ्यात बदल झालेला नाही.")}</p>`
@@ -497,7 +567,7 @@ function stockRows() {
       )
       .map(
         (s) =>
-          `<tr><td><b>${escape(s.name)}</b>${lotInfo(s)}</td><td>${displayQuantity(s.quantity, s.unit)}</td><td>${displayQuantity(s.low, s.unit)}</td><td><span class="badge ${s.quantity <= s.low ? "pending" : "ready"}">${s.quantity <= s.low ? t("Low stock", "साठा कमी") : t("In stock", "उपलब्ध")}</span></td><td>${user.role === "Admin" ? `<button class="textbtn" onclick="editStock(${s.id})">${t("Edit", "संपादित करा")}</button>${removeButton("stock", s.id)}` : "—"}</td></tr>`,
+          `<tr><td><b>${escape(s.name)}</b>${lotInfo(s)}</td><td>${displayQuantity(s.quantity, s.unit)}</td><td>${displayQuantity(s.low, s.unit)}</td><td><span class="badge ${s.quantity <= s.low ? "pending" : "ready"}">${s.quantity <= s.low ? t("Low stock", "साठा कमी") : t("In stock", "उपलब्ध")}</span></td><td>${user.role === "Admin" ? `<div class="actionPair"><button class="viewButton" onclick="editStock(${s.id})">${t("Edit", "संपादित करा")}</button>${moreAction("stock", s.id)}</div>` : "—"}</td></tr>`,
       )
       .join("") ||
     empty(
@@ -543,16 +613,7 @@ function paymentRows() {
       .filter((o) => matches([o.name, o.phone, orderNo(o.id)], query))
       .map(
         (o) =>
-          `<tr><td><b>${escape(o.name)}</b><small>${orderNo(o.id)} · ${orderSummary(o)}</small></td><td>${money(o.amount)}</td><td>${money(o.paid_paise / 100)}</td><td>${money((Math.round(o.amount * 100) - o.paid_paise) / 100)}</td><td><div class="row-actions">${Math.round(o.amount * 100) > o.paid_paise ? `<button class="textbtn" onclick="paymentForm(${o.id})">${t("Record payment", "पेमेंट नोंदवा")}</button>` : `<span class="badge ready">${t("Paid", "पूर्ण पैसे मिळाले")}</span>`}<button class="textbtn" onclick="orderDetail(${o.id})">${t("Receipts", "पावत्या")}</button>${state.payments
-            .filter((p) => p.order_id === o.id)
-            .map((p) =>
-              removeButton(
-                "payments",
-                p.id,
-                t("Delete", "हटवा") + " RC-" + String(p.id).padStart(4, "0"),
-              ),
-            )
-            .join("")}</div></td></tr>`,
+          `<tr><td><b>${escape(o.name)}</b><small>${orderNo(o.id)} · ${orderSummary(o)}</small></td><td>${money(o.amount)}</td><td>${money(o.paid_paise / 100)}</td><td>${money((Math.round(o.amount * 100) - o.paid_paise) / 100)}</td><td><div class="row-actions">${Math.round(o.amount * 100) > o.paid_paise ? `<button class="textbtn" onclick="paymentForm(${o.id})">${t("Record payment", "पेमेंट नोंदवा")}</button>` : `<span class="badge ready">${t("Paid", "पूर्ण पैसे मिळाले")}</span>`}<button class="textbtn" onclick="orderDetail(${o.id})">${t("Receipts", "पावत्या")}</button></div></td></tr>`,
       )
       .join("") || empty(5, t("No matching orders.", "जुळणाऱ्या ऑर्डर नाहीत."))
   );
@@ -590,12 +651,25 @@ function bind(endpoint, transform = (x) => x, after = null) {
       const result = await api(endpoint, data);
       $("#modal").close();
       await refresh();
-      toast(t("Saved to your shop’s database", "माहिती जतन झाली"));
+      toast(
+        endpoint === "purge"
+          ? t("Permanently deleted", "कायमचे हटवले")
+          : endpoint === "visibility"
+            ? data.restore
+              ? t("Record restored", "नोंद पुन्हा आणली")
+              : t("Moved to Deleted items", "हटवलेल्या नोंदींमध्ये हलवले")
+            : t("Saved", "जतन केले"),
+      );
       if (after) after(result, e.submitter?.value);
     } catch (err) {
       $("#formerror").textContent = errorText(err);
     } finally {
-      buttons.forEach((b) => (b.disabled = false));
+      buttons.forEach(
+        (b) =>
+          (b.disabled =
+            endpoint === "purge" &&
+            e.target.elements.confirm.value !== "DELETE"),
+      );
     }
   };
 }
@@ -628,7 +702,7 @@ function customerForm(id) {
           "Keep the essentials ready for their next visit.",
           "पुढील भेटीसाठी आवश्यक माहिती जतन करा.",
         ),
-    `<form id="editform"><div class="contactForm">${input(t("Name", "नांव"), "name", c.name, "text", true)}${input(t("Address", "पत्ता"), "address", c.address)}${input(t("Contact no.", "संपर्क क्र."), "phone", c.phone, "tel", true)}</div><div class="fields">${input(t("WhatsApp number (if different)", "व्हॉट्सॲप नंबर (वेगळा असल्यास)"), "whatsapp", c.whatsapp, "tel")}${input(t("Email (optional)", "ईमेल (ऐच्छिक)"), "email", c.email, "email")}<label class="full">${t("Fit preferences / notes", "फिटिंगची आवड / नोंदी")}<textarea name="notes" placeholder="${t("Regular fit, preferred style, special requests…", "सैल / फिट, आवडती शैली, विशेष सूचना…")}">${escape(c.notes || "")}</textarea></label></div>${id ? removeButton("customers", id, t("Delete customer", "ग्राहक हटवा")) : ""}${foot(t("Save customer", "ग्राहक जतन करा"), `<button class="secondary" type="submit" value="order">${t("Save & create order", "जतन करून ऑर्डर करा")}</button>`)}</form>`,
+    `<form id="editform"><div class="contactForm">${input(t("Name", "नांव"), "name", c.name, "text", true)}${input(t("Address", "पत्ता"), "address", c.address)}${input(t("Contact no.", "संपर्क क्र."), "phone", c.phone, "tel", true)}</div><div class="fields">${input(t("WhatsApp number (if different)", "व्हॉट्सॲप नंबर (वेगळा असल्यास)"), "whatsapp", c.whatsapp, "tel")}${input(t("Email (optional)", "ईमेल (ऐच्छिक)"), "email", c.email, "email")}<label class="full">${t("Fit preferences / notes", "फिटिंगची आवड / नोंदी")}<textarea name="notes" placeholder="${t("Regular fit, preferred style, special requests…", "सैल / फिट, आवडती शैली, विशेष सूचना…")}">${escape(c.notes || "")}</textarea></label></div>${id ? moreAction("customers", id, t("Delete customer", "ग्राहक हटवा")) : ""}${foot(t("Save customer", "ग्राहक जतन करा"), `<button class="secondary" type="submit" value="order">${t("Save & create order", "जतन करून ऑर्डर करा")}</button>`)}</form>`,
     true,
   );
   bind(
@@ -654,7 +728,7 @@ function productForm(id) {
       "Select measurement names only. Sizes are entered on each order.",
       "फक्त मापांची नावे निवडा. प्रत्यक्ष मापे प्रत्येक ऑर्डरमध्ये भरली जातात.",
     ),
-    `<form id="editform">${photoEditor()}<div class="fields">${input(t("Garment name", "कपड्याचे नाव"), "name", p.name, "text", true)}${input(t("Stitching price per piece (₹)", "प्रति नग शिवणकाम (₹)"), "price", p.price, "number", true)}${input(t("Fabric needed per piece (cm)", "प्रति नग लागणारे कापड (सेमी)"), "fabric_cm", p.fabric_cm || 0, "number", true)}<div class="unit-help">${t("Fabric length only. 100 cm = 1 metre.", "फक्त कापडाची लांबी. १०० सेमी = १ मीटर.")}</div></div><div class="measuretitle">${t("Required measurement names", "आवश्यक मापांची नावे")}</div><p class="sub" style="margin-top:10px">${t("Select names to add them. Use × to remove a measurement, then save the product.", "नाव निवडून माप जोडा. माप काढण्यासाठी × दाबा आणि कपड्याची माहिती जतन करा.")}</p><div id="measurementChoices" class="measurement-choices">${all.map((k) => measurementChoice(k, selected.includes(k))).join("")}</div><div class="custom-measure"><label>${t("Another measurement name", "आणखी एका मापाचे नाव")}<input id="customMeasurement" maxlength="60" placeholder="${t("e.g. Cuff", "उदा. मनगट")}"></label><button type="button" class="secondary" onclick="addMeasurementChoice()">${t("Add name", "नाव जोडा")}</button></div>${foot(t("Save", "जतन करा"), id ? removeButton("products", id) : "")}</form>`,
+    `<form id="editform">${photoEditor()}<div class="fields">${input(t("Garment name", "कपड्याचे नाव"), "name", p.name, "text", true)}${input(t("Stitching price per piece (₹)", "प्रति नग शिवणकाम (₹)"), "price", p.price, "number", true)}${input(t("Fabric needed per piece (cm)", "प्रति नग लागणारे कापड (सेमी)"), "fabric_cm", p.fabric_cm || 0, "number", true)}<div class="unit-help">${t("Fabric length only. 100 cm = 1 metre.", "फक्त कापडाची लांबी. १०० सेमी = १ मीटर.")}</div></div><div class="measuretitle">${t("Required measurement names", "आवश्यक मापांची नावे")}</div><p class="sub" style="margin-top:10px">${t("Select names to add them. Use × to remove a measurement, then save the product.", "नाव निवडून माप जोडा. माप काढण्यासाठी × दाबा आणि कपड्याची माहिती जतन करा.")}</p><div id="measurementChoices" class="measurement-choices">${all.map((k) => measurementChoice(k, selected.includes(k))).join("")}</div><div class="custom-measure"><label>${t("Another measurement name", "आणखी एका मापाचे नाव")}<input id="customMeasurement" maxlength="60" placeholder="${t("e.g. Cuff", "उदा. मनगट")}"></label><button type="button" class="secondary" onclick="addMeasurementChoice()">${t("Add name", "नाव जोडा")}</button></div>${foot(t("Save", "जतन करा"), id ? moreAction("products", id) : "")}</form>`,
     true,
   );
   const photoChanges = wirePhotos(p);
@@ -854,7 +928,7 @@ function recordTitle(k, r) {
 }
 function removeButton(kind, id, label = t("Delete", "हटवा")) {
   return user.role === "Admin"
-    ? `<button type="button" class="danger-text delete-action" onclick="confirmChange('${kind}',${id})">${label}</button>`
+    ? `<button type="button" class="danger-text delete-action" onclick="confirmChange('${kind}',${id})">${icon("trash")}${label}</button>`
     : "";
 }
 function confirmChange(k, id, restore = false) {
@@ -905,16 +979,164 @@ function confirmChange(k, id, restore = false) {
     },
   );
 }
+function moreAction(kind, id, label = t("Delete", "हटवा")) {
+  if (user.role !== "Admin") return "";
+  return `<button type="button" class="moreAction" aria-label="${t("More actions", "अधिक पर्याय")} · ${trashType(kind)} #${id}" aria-haspopup="true" aria-expanded="false" data-kind="${kind}" data-item="${id}" data-action="${escape(label)}" onclick="openActions(this)">${icon("more")}</button>`;
+}
+function openActions(btn) {
+  const existing = document.querySelector(".actionPopover");
+  if (existing) {
+    const same = existing.anchorButton === btn;
+    existing.dismiss();
+    if (same) return;
+  }
+  const menu = document.createElement("div");
+  menu.className = "actionPopover";
+  menu.anchorButton = btn;
+  const { kind, item, action } = btn.dataset;
+  menu.innerHTML = removeButton(kind, Number(item), escape(action));
+  const dialog = btn.closest("dialog");
+  const host = dialog || document.body;
+  host.append(menu);
+  if (menu.showPopover) {
+    menu.popover = "manual";
+    menu.showPopover();
+  }
+  const box = btn.getBoundingClientRect();
+  const rect = menu.getBoundingClientRect();
+  const top =
+    box.bottom + rect.height + 12 < innerHeight
+      ? box.bottom + 8
+      : box.top - rect.height - 8;
+  const origin =
+    dialog && !menu.showPopover
+      ? dialog.getBoundingClientRect()
+      : { top: 0, left: 0 };
+  menu.style.top = Math.max(8, top) - origin.top + "px";
+  menu.style.left =
+    Math.max(8, Math.min(innerWidth - rect.width - 8, box.right - rect.width)) -
+    origin.left +
+    "px";
+  btn.setAttribute("aria-expanded", "true");
+  const ac = new AbortController();
+  const close = () => {
+    ac.abort();
+    btn.setAttribute("aria-expanded", "false");
+    menu.remove();
+  };
+  menu.dismiss = close;
+  const options = { capture: true, signal: ac.signal };
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!menu.contains(e.target) && !btn.contains(e.target)) close();
+    },
+    options,
+  );
+  document.addEventListener(
+    "focusin",
+    (e) => {
+      if (!menu.contains(e.target) && !btn.contains(e.target)) close();
+    },
+    options,
+  );
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+        btn.focus();
+      }
+    },
+    options,
+  );
+  window.addEventListener("resize", close, options);
+  document.addEventListener("scroll", close, options);
+  menu.addEventListener("click", close, options);
+  menu.querySelector("button").focus({ preventScroll: true });
+}
+function purgeNote(r) {
+  if (r.blocked)
+    return t(
+      "Linked to an order. Keep this record until its orders are permanently deleted.",
+      "ऑर्डरशी जोडलेली नोंद आहे. संबंधित ऑर्डर कायमच्या हटवेपर्यंत ही नोंद ठेवावी लागेल.",
+    );
+  if (r.kind === "orders" && !r.linked)
+    return t(
+      "This also deletes the measurements for this order. Stock stays unchanged.",
+      "या ऑर्डरची मापेही हटतील. साठा बदलणार नाही.",
+    );
+  if (r.kind === "orders")
+    return t(
+      `Also deletes ${r.linked} linked payment receipts and all measurements for this order. Stock will not change.`,
+      `या ऑर्डरच्या ${r.linked} पावत्या आणि सर्व मापेही हटतील. साठा बदलणार नाही.`,
+    );
+  if (r.kind === "stock" && !r.linked)
+    return t(
+      "This also removes purchase details for this lot.",
+      "या लॉटच्या खरेदीचे तपशीलही हटतील.",
+    );
+  if (r.kind === "stock")
+    return t(
+      `Also deletes ${r.linked} stock movements and this lot’s purchase details.`,
+      `या लॉटच्या ${r.linked} साठा नोंदी आणि खरेदीचे तपशीलही हटतील.`,
+    );
+  if (r.kind === "products")
+    return t(
+      "All photos of this product will be removed. Existing orders stay unchanged.",
+      "या कपड्याचे सर्व फोटो हटतील. जुन्या ऑर्डर तशाच राहतील.",
+    );
+  if (r.kind === "payments")
+    return t(
+      "This removes the receipt permanently. It does not issue a refund.",
+      "ही पावती कायमची हटेल. पैसे परत केले जाणार नाहीत.",
+    );
+  return t(
+    "This record will be removed from the shop database.",
+    "ही नोंद दुकानाच्या डेटाबेसमधून कायमची हटेल.",
+  );
+}
+function confirmPurge(kind, id) {
+  const r = state.trash.find((x) => x.kind === kind && x.id === id);
+  if (!r || r.blocked) return;
+  modal(
+    t("Permanently delete?", "कायमचे हटवायचे?"),
+    escape(trashType(kind) + " · " + recordTitle(kind, r)),
+    `<form id="editform" class="purgeForm">
+ <div class="warningBox"><b>${t("This cannot be undone.", "ही नोंद पुन्हा मिळणार नाही.")}</b><p>${purgeNote(r)}</p></div>
+ <label>${t("Type", "पुष्टीसाठी")} <b lang="en">DELETE</b> ${t("to confirm", "लिहा")}<input type="text" autocomplete="off" spellcheck="false" name="confirm" pattern="DELETE" required></label>
+ ${foot(t("Delete permanently", "कायमचे हटवा"))}</form>`,
+  );
+  const submit = $(".purgeForm [type=submit]");
+  submit.disabled = true;
+  $(".purgeForm input").oninput = (e) =>
+    (submit.disabled = e.target.value !== "DELETE");
+  bind("purge", (d) => ({ ...d, kind, id, linked: r.linked }));
+}
 function trashPage() {
   return (
     heading(
       t("Deleted items", "हटवलेल्या नोंदी"),
       t(
-        "Restore a record to include it in your shop again.",
-        "नोंद पुन्हा वापरण्यासाठी ती परत आणा.",
+        "Restore a record or permanently remove it from the shop.",
+        "नोंद पुन्हा आणा किंवा दुकानातून कायमची हटवा.",
       ),
     ) +
-    `<div class="panel">${table([t("Type", "प्रकार"), t("Details", "तपशील"), t("Action", "कृती")], state.trash.map((r) => `<tr><td>${trashType(r.kind)}</td><td>${escape(recordTitle(r.kind, r))}</td><td><button class="secondary" onclick="confirmChange('${r.kind}',${r.id},true)">${t("Restore", "पुन्हा आणा")}</button></td></tr>`).join("") || empty(3, t("No deleted items.", "हटवलेल्या नोंदी नाहीत.")))}</div>`
+    `<section class="panel trashPanel">${
+      state.trash.length
+        ? state.trash
+            .map(
+              (
+                r,
+              ) => `<div class="trashLine"><div class="trashInfo"><span>${trashType(r.kind)}</span><b>${escape(recordTitle(r.kind, r))}</b>${r.blocked ? `<small>${purgeNote(r)}</small>` : ""}</div>
+ <div class="trashActions"><button class="secondary" onclick="confirmChange('${r.kind}',${r.id},true)">${icon("restore")}${t("Restore", "पुन्हा आणा")}</button>
+ <button class="purgeButton" ${r.blocked ? "disabled" : ""} onclick="confirmPurge('${r.kind}',${r.id})">${icon("trash")}${t("Delete permanently", "कायमचे हटवा")}</button></div></div>`,
+            )
+            .join("")
+        : `<div class="clearState">${icon("trash")}<h2>${t("No deleted items", "हटवलेल्या नोंदी नाहीत")}</h2><p>${t("Records you delete will appear here.", "तुम्ही हटवलेल्या नोंदी येथे दिसतील.")}</p></div>`
+    }</section>`
   );
 }
 function addMeasurementChoice() {
@@ -1206,7 +1428,7 @@ function orderDetail(id) {
   modal(
     orderNo(id),
     `${escape(o.name)} · ${orderLines(o).map(lineSummary).join(", ")}`,
-    `<div class="orderdetail">${orderSlip(o, c)}<div class="row-actions"><button class="secondary" onclick="window.print()">${t("Print slip", "पावती छापा")}</button>${waButton(c, o)}${removeButton("orders", o.id, t("Delete order", "ऑर्डर हटवा"))}${balance > 0 ? `<button class="primary" onclick="paymentForm(${id})">${t("Record payment", "पेमेंट नोंदवा")}</button>` : badge("Delivered").replace(tr("Delivered"), t("Fully paid", "पूर्ण पैसे मिळाले"))}</div><p class="sub">${waStatus(o.wa_status)}</p>${orderLines(
+    `<div class="orderdetail">${orderSlip(o, c)}<div class="row-actions"><button class="secondary" onclick="window.print()">${t("Print slip", "पावती छापा")}</button>${waButton(c, o)}${moreAction("orders", o.id, t("Delete order", "ऑर्डर हटवा"))}${balance > 0 ? `<button class="primary" onclick="paymentForm(${id})">${t("Record payment", "पेमेंट नोंदवा")}</button>` : badge("Delivered").replace(tr("Delivered"), t("Fully paid", "पूर्ण पैसे मिळाले"))}</div><p class="sub">${waStatus(o.wa_status)}</p>${orderLines(
       o,
     )
       .map(
@@ -1224,7 +1446,7 @@ function orderDetail(id) {
       )
       .join(
         "",
-      )}<p>${escape(o.notes)}</p><div class="measuretitle">${t("Payment receipts", "पेमेंटच्या पावत्या")}</div>${payments.length ? payments.map((p) => `<div class="receipt-row"><span>RC-${String(p.id).padStart(4, "0")}<small>${dateLabel(p.created)} · ${tr(p.method)}</small></span><b>${money(p.paise / 100)}</b><button class="textbtn" onclick="receipt(${p.id})">${t("View / print", "पहा / छापा")}${icon("arrow")}</button>${removeButton("payments", p.id)}</div>`).join("") : `<p class="sub">${t("No payment recorded yet.", "अद्याप पेमेंट नोंदलेले नाही.")}</p>`}</div><form id="editform">${select(
+      )}<p>${escape(o.notes)}</p><div class="measuretitle">${t("Payment receipts", "पेमेंटच्या पावत्या")}</div>${payments.length ? payments.map((p) => `<div class="receipt-row"><span>RC-${String(p.id).padStart(4, "0")}<small>${dateLabel(p.created)} · ${tr(p.method)}</small></span><b>${money(p.paise / 100)}</b><button class="textbtn" onclick="receipt(${p.id})">${t("View / print", "पहा / छापा")}${icon("arrow")}</button>${moreAction("payments", p.id)}</div>`).join("") : `<p class="sub">${t("No payment recorded yet.", "अद्याप पेमेंट नोंदलेले नाही.")}</p>`}</div><form id="editform">${select(
       t("Order status", "ऑर्डरची स्थिती"),
       "status",
       ["Pending", "In progress", "Ready", "Delivered"].map((s) => [s, tr(s)]),
@@ -1279,7 +1501,7 @@ function receipt(id) {
   modal(
     t("Payment receipt", "पेमेंट पावती"),
     orderNo(o.id),
-    `${body}<div class="receipt-actions">${removeButton("payments", p.id, t("Delete payment", "पेमेंट हटवा"))}<button class="secondary" onclick="orderDetail(${o.id})">${t("Back to order", "ऑर्डरवर परत")}</button><button class="primary" onclick="window.print()">${t("Print / save PDF", "छापा / PDF जतन करा")}</button></div>`,
+    `${body}<div class="receipt-actions">${moreAction("payments", p.id, t("Delete payment", "पेमेंट हटवा"))}<button class="secondary" onclick="orderDetail(${o.id})">${t("Back to order", "ऑर्डरवर परत")}</button><button class="primary" onclick="window.print()">${t("Print / save PDF", "छापा / PDF जतन करा")}</button></div>`,
   );
 }
 function purchaseRow() {
@@ -1411,7 +1633,7 @@ function showPurchase(id) {
   modal(
     t("Stock purchase", "साठा खरेदी"),
     dateLabel(item.purchased),
-    `<div class="receipt-paper purchasePaper">${masthead()}<div class="billfoot"><b>${escape(item.supplier)}</b>${t("Invoice", "बिल")} ${escape(item.invoice || "#" + id)} · ${dateLabel(item.purchased)}</div>${table(headers, body).replace('id="rows"', "")}<div class="billfoot">${sum((r) => r.taka)} ${t("taka", "ताका")} · ${units}<strong>${t("Subtotal", "उपएकूण")} ${money(sum((r) => r.cost) / 100)}</strong></div></div><div class="receipt-actions">${removeButton("invoice", id, t("Delete invoice", "बिल हटवा"))}<button class="primary" onclick="window.print()">${t("Print / save PDF", "छापा / PDF जतन करा")}</button></div>`,
+    `<div class="receipt-paper purchasePaper">${masthead()}<div class="billfoot"><b>${escape(item.supplier)}</b>${t("Invoice", "बिल")} ${escape(item.invoice || "#" + id)} · ${dateLabel(item.purchased)}</div>${table(headers, body).replace('id="rows"', "")}<div class="billfoot">${sum((r) => r.taka)} ${t("taka", "ताका")} · ${units}<strong>${t("Subtotal", "उपएकूण")} ${money(sum((r) => r.cost) / 100)}</strong></div></div><div class="receipt-actions">${moreAction("invoice", id, t("Delete invoice", "बिल हटवा"))}<button class="primary" onclick="window.print()">${t("Print / save PDF", "छापा / PDF जतन करा")}</button></div>`,
     true,
   );
 }
@@ -1521,7 +1743,7 @@ function editStock(id) {
  </div>
  <p class="sub" id="stockPreview" aria-live="polite"></p>
  <button id="moreFields" type="button" class="textbtn" onclick="customField(this)">+ ${t("Add field", "नवीन रकाना जोडा")}</button>
- ${foot(t("Save changes", "बदल जतन करा"), removeButton("stock", id))}</form>`,
+ ${foot(t("Save changes", "बदल जतन करा"), moreAction("stock", id))}</form>`,
     true,
   );
   const form = $("#editform");

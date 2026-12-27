@@ -41,3 +41,7 @@ Each new order makes one submission after the database transaction commits. Acce
 For an existing PostgreSQL installation apply photos_and_trash.sql before releasing the new server. New installations already have the fields in schema.sql. Product images are uploaded as JPEG previews, validated and re-encoded by the server and stored in PostgreSQL. Photo endpoints require a signed-in session.
 
 Only admins can delete or restore records. Deleted items retains records and allows recovery. An order hides its receipts from active totals. Removing a payment changes the balance without refunding money. Archived customers and stock stay linked to past orders. Deleting a purchase archives its active lots, which can be restored separately. Hiding an order or stock movement never changes on-hand stock.
+
+## Permanent deletion
+
+The web database role requires DELETE on customers, products, orders, payments, stock and movements. Keep user credentials outside this grant. Only admins can permanently remove a record in Deleted items, after typing DELETE. Removing an order also erases its payments. Removing a stock lot erases its movement history. Customers and stock lots referenced by active or deleted orders are protected. Permanent removal does not change historical backups.

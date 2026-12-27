@@ -1,4 +1,5 @@
 import json, secrets, os, math
+from collections import Counter
 from decimal import Decimal
 from datetime import date
 
@@ -175,6 +176,43 @@ def change_visibility(c,d):
  changed=c.execute('UPDATE '+table+' SET deleted=? WHERE id=? AND deleted=?',(int(not restore),item,int(restore))).rowcount
  if not changed:raise ValueError('Item changed.')
 
+def purge_info(c,kind,item):
+ # Stored order lines can reference several lots beyond orders.stock_id.
+ if kind=='customers':
+  if c.execute('SELECT id FROM orders WHERE customer_id=? LIMIT 1',(item,)).fetchone():
+   return 'customer',0
+ if kind=='stock':
+  for order in c.execute('SELECT stock_id,lines FROM orders'):
+   if order['stock_id']==item or any(str(r.get('stock_id'))==str(item) for r in json.loads(order['lines'])):
+    return 'stock',0
+ if kind=='orders':
+  return '',c.execute('SELECT COUNT(*) AS n FROM payments WHERE order_id=?',(item,)).fetchone()['n']
+ if kind=='stock':
+  return '',c.execute('SELECT COUNT(*) AS n FROM movements WHERE stock_id=?',(item,)).fetchone()['n']
+ return '',0
+
+def purge_record(c,d):
+ kind=d['kind']
+ if kind not in ('customers','products','payments','orders','stock','movements'):
+  raise ValueError('Invalid item.')
+ item=int(d['id'])
+ if d.get('confirm')!='DELETE':raise ValueError('Type DELETE to confirm.')
+ row=c.execute('SELECT * FROM '+kind+' WHERE id=? AND deleted=1',(item,)).fetchone()
+ if not row:raise ValueError('Item changed.')
+ blocked,count=purge_info(c,kind,item)
+ if blocked:raise ValueError('Linked to an order.')
+ if count!=d.get('linked'):raise ValueError('Item changed.')
+ if kind=='orders':
+  c.execute('DELETE FROM payments WHERE order_id=?',(item,))
+ elif kind=='stock':
+  c.execute('DELETE FROM movements WHERE stock_id=?',(item,))
+ elif kind=='payments':
+  first=c.execute('SELECT MIN(id) AS first_id FROM payments WHERE order_id=?',(row['order_id'],)).fetchone()
+  if first['first_id']==item:
+   c.execute('UPDATE orders SET advance=0 WHERE id=?',(row['order_id'],))
+ if c.execute('DELETE FROM '+kind+' WHERE id=? AND deleted=1',(item,)).rowcount!=1:
+  raise ValueError('Item changed.')
+
 def read_shop(c,u):
  data={t:[dict(r) for r in c.execute('SELECT * FROM '+t+' ORDER BY id')] for t in ['customers','payments','stock','movements']}
  data['products']=[dict(r) for r in c.execute('SELECT id,name,price,unit,measurements,fabric_cm,measurement_fields,deleted,photo_count FROM products ORDER BY id')]
@@ -188,15 +226,27 @@ def read_shop(c,u):
   if contact:order.update({k:contact[k] for k in ('name','phone','address','whatsapp') if k in contact})
   if first_payment.get(order['id'],{}).get('deleted'):order['advance']=0
  trash=[]
- for kind,rows in list(data.items()):
-  if u['role']=='Admin':
+ if u['role']=='Admin':
+  # Build dependency summaries without a database round trip per deleted item.
+  customer_ids={r['customer_id'] for r in data['orders']}
+  lot_ids={r['stock_id'] for r in data['orders']}
+  for order in data['orders']:
+   lot_ids.update(int(line['stock_id']) for line in json.loads(order['lines']) if line.get('stock_id'))
+  counts={'orders':Counter(p['order_id'] for p in data['payments']),
+          'stock':Counter(m['stock_id'] for m in data['movements'])}
+  for kind,rows in data.items():
    for r in rows:
-    if r['deleted']:
-     trash.append(dict(kind=kind,id=r['id'],label=r.get('name') or r.get('reason') or '',order_id=r.get('order_id'),paise=r.get('paise'),sku=r.get('sku'),product=r.get('product')))
-  data[kind]=[r for r in rows if not r['deleted']]
+    if not r['deleted']:continue
+    item=r['id']
+    blocked=(kind=='customers' and item in customer_ids) or (kind=='stock' and item in lot_ids)
+    trash.append(dict(blocked=blocked,linked=counts.get(kind,{}).get(item,0),kind=kind,id=item,
+      label=r.get('name') or r.get('reason') or '',order_id=r.get('order_id'),paise=r.get('paise'),
+      sku=r.get('sku'),product=r.get('product')))
+ data['archivedStock']=[r for r in data['stock'] if r['deleted']]
+ for kind in ('customers','products','orders','stock','movements','payments'):
+  data[kind]=[r for r in data[kind] if not r['deleted']]
  active={o['id'] for o in data['orders']}
  data['payments']=[p for p in data['payments'] if p['order_id'] in active]
- data['archivedStock']=[dict(r) for r in c.execute('SELECT * FROM stock WHERE deleted=1 ORDER BY id')]
  data['trash']=trash
  data['user']=u
  return data
@@ -204,7 +254,10 @@ def read_shop(c,u):
 def write_shop(c,path,d,u):
     result={'ok':True}
     confirmation=None
-    if path=='/api/visibility':
+    if path=='/api/purge':
+     if u['role']!='Admin':raise PermissionError('Admin access required')
+     purge_record(c,d)
+    elif path=='/api/visibility':
      if u['role']!='Admin':raise PermissionError('Admin access required')
      change_visibility(c,d)
     elif path=='/api/customer':
