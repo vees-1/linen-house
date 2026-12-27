@@ -3545,3 +3545,29 @@ html.pointerFocus :focus {
     margin-left: 0;
   }
 }
+dialog.deletePrompt {
+  width: min(420px, 92vw);
+  padding: 0;
+}
+.deletePrompt form {
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+.deletePrompt h2 {
+  margin: 0 0 18px;
+  font-size: 21px;
+}
+.deletePrompt p {
+  color: #665c5a;
+  line-height: 1.55;
+  margin: 8px 0 24px;
+}
+.deletePrompt form > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.deletePrompt button {
+  min-height: 44px;
+}

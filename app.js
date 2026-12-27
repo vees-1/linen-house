@@ -941,6 +941,46 @@ function editButton(kind, id) {
 function actions(kind, id) {
   return `<div class="recordActions">${editButton(kind, id)}${deleteButton(kind, id)}</div>`;
 }
+function confirmDeletion(kind, record, permanent = false) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "deletePrompt";
+  dialog.setAttribute("aria-labelledby", "deleteTitle");
+  dialog.setAttribute("aria-describedby", "deleteTarget deleteNote");
+  const title = permanent
+    ? t("Delete permanently?", "कायमचे हटवायचे?")
+    : t("Delete this record?", "ही नोंद हटवायची?");
+  const action = permanent
+    ? t("Delete permanently", "कायमचे हटवा")
+    : t("Delete", "हटवा");
+  const note = permanent
+    ? purgeNote(record) +
+      " " +
+      t("This cannot be undone.", "ही कृती पूर्ववत करता येणार नाही.")
+    : kind === "invoice"
+      ? t(
+          "All active stock lots on this invoice will move to Deleted items.",
+          "या बिलातील साठ्याचे सर्व सक्रिय लॉट हटवलेल्या नोंदींमध्ये जातील.",
+        )
+      : t(
+          "You can restore this record from Deleted items.",
+          "ही नोंद हटवलेल्या नोंदींमधून पुन्हा आणता येईल.",
+        );
+  dialog.innerHTML = `<form method="dialog">
+    <h2 id="deleteTitle">${title}</h2>
+    <strong id="deleteTarget">${trashType(kind)} · ${escape(recordTitle(kind, record))}</strong>
+    <p id="deleteNote">${escape(note)}</p>
+    <div><button autofocus class="secondary" value="cancel">${t("Cancel", "रद्द करा")}</button>
+    <button class="primary" value="delete">${icon("trash")}${action}</button></div>
+  </form>`;
+  document.body.append(dialog);
+  return new Promise((resolve) => {
+    dialog.onclose = () => {
+      dialog.remove();
+      resolve(dialog.returnValue === "delete");
+    };
+    dialog.showModal();
+  });
+}
 let savingRecord = false;
 async function changeRecord(button, kind, id, restore = false, ids = null) {
   if (savingRecord || user.role !== "Admin") return;
@@ -948,6 +988,12 @@ async function changeRecord(button, kind, id, restore = false, ids = null) {
   button.disabled = true;
   const origin = button.closest("dialog");
   try {
+    if (!restore) {
+      const record = state[kind === "invoice" ? "stock" : kind].find(
+        (item) => item.id === id,
+      );
+      if (!record || !(await confirmDeletion(kind, record))) return;
+    }
     const result = await api("visibility", { kind, id, restore, ids });
     if (origin?.open && origin.contains(button)) origin.close();
     await refresh();
@@ -1181,6 +1227,7 @@ async function purge(button, kind, id) {
   savingRecord = true;
   button.disabled = true;
   try {
+    if (!(await confirmDeletion(kind, r, true))) return;
     await api("purge", { kind, id, linked: r.linked, permanent: true });
     await refresh();
     toast(t("Permanently deleted", "कायमचे हटवले"));
