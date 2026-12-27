@@ -1003,6 +1003,22 @@ function openRecord(event) {
   };
   open[record]?.(+id);
 }
+// Dialogs can transfer focus to another control after a tap.
+document.addEventListener(
+  "pointerdown",
+  () => {
+    document.documentElement.classList.add("pointerFocus");
+  },
+  true,
+);
+document.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key === "Tab" || event.key.startsWith("Arrow"))
+      document.documentElement.classList.remove("pointerFocus");
+  },
+  true,
+);
 document.addEventListener("click", openRecord);
 document.addEventListener("keydown", openRecord);
 function infoGrid(items) {

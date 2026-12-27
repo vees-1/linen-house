@@ -2800,7 +2800,7 @@ button:disabled {
   gap: 10px;
   border: 1px solid #dfdcd8;
 }
-.search:focus-within {
+html:not(.pointerFocus) .search:focus-within {
   border-color: #b0464c;
   box-shadow: 0 0 0 3px #f9e8e7;
 }
@@ -3343,6 +3343,12 @@ form label input[type="checkbox"] {
 [data-record]:focus-visible {
   outline: 2px solid #a32830;
   outline-offset: -3px;
+}
+html.pointerFocus :focus {
+  outline: none;
+}
+:is(button, a, [data-record], summary, label) {
+  -webkit-tap-highlight-color: transparent;
 }
 [data-record]:hover,
 .customerList tr.recordRow:hover td {
