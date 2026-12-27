@@ -164,10 +164,17 @@ def change_visibility(c,d):
  item=int(d['id'])
  restore=d.get('restore') is True
  if table=='invoice':
-  row=c.execute('SELECT batch FROM stock WHERE id=? AND deleted=0',(item,)).fetchone()
-  if restore or not row or not row['batch']:raise ValueError('Item changed.')
+  row=c.execute('SELECT batch FROM stock WHERE id=? AND deleted=?',(item,int(restore))).fetchone()
+  if not row or not row['batch']:raise ValueError('Item changed.')
+  if restore:
+   ids=d.get('ids')
+   if not isinstance(ids,list) or item not in ids:raise ValueError('Item changed.')
+   for key in ids:
+    if not c.execute('UPDATE stock SET deleted=0 WHERE batch=? AND id=? AND deleted=1',(row['batch'],int(key))).rowcount:raise ValueError('Item changed.')
+   return
+  ids=[r['id'] for r in c.execute('SELECT id FROM stock WHERE batch=? AND deleted=0',(row['batch'],))]
   c.execute('UPDATE stock SET deleted=1 WHERE batch=? AND deleted=0',(row['batch'],))
-  return
+  return ids
  if table=='payments' and restore:
   row=c.execute('SELECT p.paise,o.amount,o.deleted,o.id FROM payments p JOIN orders o ON o.id=p.order_id WHERE p.id=?',(item,)).fetchone()
   if not row or row['deleted']:raise ValueError('Restore the order first.')
@@ -196,7 +203,7 @@ def purge_record(c,d):
  if kind not in ('customers','products','payments','orders','stock','movements'):
   raise ValueError('Invalid item.')
  item=int(d['id'])
- if d.get('confirm')!='DELETE':raise ValueError('Type DELETE to confirm.')
+ if d.get('permanent') is not True and d.get('confirm')!='DELETE':raise ValueError('Invalid deletion request.')
  row=c.execute('SELECT * FROM '+kind+' WHERE id=? AND deleted=1',(item,)).fetchone()
  if not row:raise ValueError('Item changed.')
  blocked,count=purge_info(c,kind,item)
@@ -259,7 +266,7 @@ def write_shop(c,path,d,u):
      purge_record(c,d)
     elif path=='/api/visibility':
      if u['role']!='Admin':raise PermissionError('Admin access required')
-     change_visibility(c,d)
+     result['ids']=change_visibility(c,d)
     elif path=='/api/customer':
      if not d.get('name','').strip():raise ValueError('Customer name is required.')
      digits=''.join(x for x in d.get('phone','') if x.isdigit())

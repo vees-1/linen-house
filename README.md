@@ -44,4 +44,4 @@ Only admins can delete or restore records. Deleted items retains records and all
 
 ## Permanent deletion
 
-The web database role requires DELETE on customers, products, orders, payments, stock and movements. Keep user credentials outside this grant. Only admins can permanently remove a record in Deleted items, after typing DELETE. Removing an order also erases its payments. Removing a stock lot erases its movement history. Customers and stock lots referenced by active or deleted orders are protected. Permanent removal does not change historical backups.
+The web database role requires DELETE on customers, products, orders, payments, stock and movements. Keep user credentials outside this grant. Admins can delete in one click and undo or restore from Deleted items. Delete permanently in Deleted items is immediate and irreversible. Removing an order also erases its payments. Removing a stock lot erases its movement history. Customers and stock lots referenced by active or deleted orders are protected. Permanent removal does not change historical backups.
