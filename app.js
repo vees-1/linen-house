@@ -246,7 +246,33 @@ async function logout() {
   page = "Dashboard";
   login();
 }
+const phoneLayout = matchMedia(
+  "(max-width: 760px), (max-width: 1000px) and (max-height: 500px)",
+);
+function closeMenu() {
+  const drawer = $("#drawer");
+  if (!drawer?.open) return;
+  drawer.close();
+  drawer.after(drawer.querySelector(".sidebar"));
+  $(".mobileMenu").setAttribute("aria-expanded", "false");
+}
+function openMenu() {
+  const drawer = $("#drawer");
+  if (!phoneLayout.matches || drawer.open) return;
+  drawer.append($(".sidebar"));
+  drawer.oncancel = (event) => {
+    event.preventDefault();
+    closeMenu();
+  };
+  drawer.onclick = (event) => {
+    if (event.target === drawer) closeMenu();
+  };
+  $(".mobileMenu").setAttribute("aria-expanded", "true");
+  drawer.showModal();
+}
+phoneLayout.addEventListener("change", closeMenu);
 function navigate(p) {
+  closeMenu();
   page = p;
   window.scrollTo(0, 0);
   filter = "All";
@@ -256,7 +282,7 @@ function navigate(p) {
 function render() {
   updatePageLanguage();
   $("#app").innerHTML =
-    `<div class="shell" data-page="${page}"><aside class="sidebar">${logo()}<button class="mobileMenu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',this.closest('aside').classList.toggle('expanded'))">${icon("menu")}${t("Menu", "मेनू")}</button><div class="shop">${services()}</div><div class="tiny">${t("WORKSPACE", "व्यवस्थापन")}</div><nav class="nav">${[
+    `<div class="shell" data-page="${page}"><dialog id="drawer" aria-label="${t("Menu", "मेनू")}"></dialog><aside class="sidebar"><div class="sidebarTitle">${logo()}<button class="drawerClose" aria-label="${t("Close menu", "मेनू बंद करा")}" onclick="closeMenu()">${icon("close")}</button></div><div class="shop">${services()}</div><div class="tiny">${t("WORKSPACE", "व्यवस्थापन")}</div><nav class="nav">${[
       ["Dashboard", "dashboard"],
       ["Orders", "orders"],
       ["Customers", "customers"],
@@ -268,11 +294,11 @@ function render() {
     ]
       .map(
         ([n, i]) =>
-          `<button class="${page === n ? "active" : ""}" onclick="navigate('${n}')">${icon(i)}${tr(n)}${n === "Pending orders" ? `<span class="count">${state.orders.filter((o) => o.status === "Pending").length}</span>` : ""}</button>`,
+          `<button ${page === n ? 'aria-current="page"' : ""} class="${page === n ? "active" : ""}" onclick="navigate('${n}')">${icon(i)}${tr(n)}${n === "Pending orders" ? `<span class="count">${state.orders.filter((o) => o.status === "Pending").length}</span>` : ""}</button>`,
       )
       .join(
         "",
-      )}</nav><div class="sidebar-bottom"><div class="profile"><span class="avatar">${escape(initials(user.name))}</span><div><b>${escape(user.name)}</b>${user.name === tr(user.role) ? "" : `<small>${tr(user.role)}</small>`}</div><button aria-label="${t("Sign out", "बाहेर पडा")}" onclick="logout()" style="margin-left:auto">${icon("logout")}</button></div></div></aside><main class="main"><header class="topbar"><div class="breadcrumb">${t("Workspace", "व्यवस्थापन")} <span>/ ${tr(page)}</span></div><div class="topright"><span class="topDate">${icon("calendar")}${dateLabel(today())}</span>${languageSelect()}</div></header><div class="content">${content()}</div></main></div>`;
+      )}</nav><div class="sidebar-bottom"><div class="drawerDate">${icon("calendar")}${dateLabel(today())}</div><div class="profile"><span class="avatar">${escape(initials(user.name))}</span><div><b>${escape(user.name)}</b>${user.name === tr(user.role) ? "" : `<small>${tr(user.role)}</small>`}</div><button aria-label="${t("Sign out", "बाहेर पडा")}" onclick="logout()" style="margin-left:auto">${icon("logout")}</button></div></div></aside><main class="main"><header class="topbar"><button class="mobileMenu" aria-controls="drawer" aria-haspopup="dialog" aria-expanded="false" aria-label="${t("Menu", "मेनू")}" onclick="openMenu()">${icon("menu")}</button><div class="phoneLogo">${logo()}</div><div class="breadcrumb">${t("Workspace", "व्यवस्थापन")} <span>/ ${tr(page)}</span></div><div class="topright"><span class="topDate">${icon("calendar")}${dateLabel(today())}</span>${languageSelect()}</div></header><div class="content">${content()}</div></main></div>`;
   labelCells();
   if (page === "Products") loadCovers();
   const search = $("#search");
@@ -414,8 +440,7 @@ function openLot(id) {
   stockDetail(id);
 }
 
-function labelCells() {
-  const table = $(".content #rows")?.closest("table");
+function labelCells(table = $(".content #rows")?.closest("table")) {
   if (!table) return;
   const headers = [...table.querySelectorAll("th")].map((th) => th.textContent);
   table
@@ -633,7 +658,9 @@ function modal(title, sub, body, wide = false) {
   if (d.open) d.close();
   d.className = wide ? "wide-dialog" : "";
   d.innerHTML = `<div class="modalhead"><div><h2>${title}</h2><p>${sub}</p></div><button onclick="$('#modal').close()" aria-label="${t("Close dialog", "बंद करा")}">${icon("close")}</button></div>${body}`;
+  labelCells(d.querySelector(".purchasePaper table"));
   d.showModal();
+  d.scrollTop = 0;
 }
 function input(
   label,

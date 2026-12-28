@@ -3128,63 +3128,6 @@ form label input[type="checkbox"] {
   }
 }
 @media (max-width: 760px) {
-  .shell .sidebar {
-    padding: 12px 16px;
-    display: flex;
-    flex-flow: row wrap;
-    justify-content: space-between;
-    align-items: center;
-    overflow: visible;
-    border: 0;
-  }
-  .sidebar .brand {
-    padding: 0;
-  }
-  .sidebar .brand img {
-    width: 37px;
-    height: 37px;
-  }
-  .mobileMenu {
-    display: inline-flex;
-    padding: 9px 12px;
-  }
-  .sidebar:not(.expanded) .nav,
-  .sidebar:not(.expanded) .sidebar-bottom {
-    display: none;
-  }
-  .sidebar.expanded .nav {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: 100%;
-    overflow: visible;
-  }
-  .sidebar.expanded .nav button {
-    margin: 0;
-    white-space: normal;
-    gap: 7px;
-    padding: 10px;
-    font-size: 13px;
-  }
-  .sidebar.expanded .nav svg {
-    display: block;
-  }
-  .sidebar-bottom {
-    width: 100%;
-  }
-  .main .topbar {
-    height: 52px;
-    padding: 0 16px;
-  }
-  .topDate {
-    font-size: 12px;
-  }
-  .topright {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .main .topbar .breadcrumb {
-    display: none;
-  }
   .main .content {
     padding: 23px 15px 40px;
   }
@@ -3570,4 +3513,591 @@ dialog.deletePrompt {
 }
 .deletePrompt button {
   min-height: 44px;
+}
+
+.phoneLogo,
+.drawerClose,
+.drawerDate {
+  display: none;
+}
+@media screen {
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+}
+@media screen and (max-width: 760px),
+  screen and (max-width: 1000px) and (max-height: 500px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell .main {
+    grid-column: 1;
+  }
+  .shell > .sidebar,
+  .main .topbar .breadcrumb,
+  .topbar .topDate {
+    display: none;
+  }
+  .main .topbar {
+    flex-wrap: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #fff;
+    height: 66px;
+    display: flex;
+    padding: 0 14px;
+    gap: 10px;
+    justify-content: flex-start;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+  }
+  .main .topright {
+    margin-left: auto;
+  }
+  .main .language select {
+    margin: 0;
+    min-width: 0;
+    padding: 7px;
+    font-size: 14px;
+    height: 42px;
+  }
+  .mobileMenu,
+  .drawerClose {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    flex: none;
+    background: #faf8f6;
+    border: 0;
+    border-radius: 12px;
+  }
+  .mobileMenu svg,
+  .drawerClose svg {
+    width: 22px;
+    height: 22px;
+  }
+  .phoneLogo {
+    display: block;
+  }
+  .phoneLogo .brand,
+  .sidebarTitle .brand {
+    padding: 0;
+    gap: 7px;
+    font-size: clamp(16px, 5vw, 21px);
+    white-space: nowrap;
+    letter-spacing: -0.6px;
+  }
+  .phoneLogo .brand img,
+  .sidebarTitle .brand img {
+    width: 32px;
+    height: 32px;
+  }
+  #drawer {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(86vw, 330px);
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0 20px 20px 0;
+    background: white;
+    overscroll-behavior: contain;
+  }
+  #drawer .sidebar {
+    display: flex;
+    flex-direction: column;
+    position: static;
+    width: 100%;
+    min-height: 100%;
+    height: auto;
+    overflow: visible;
+    padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+    border: none;
+  }
+  .sidebarTitle,
+  .drawerDate {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sidebarTitle {
+    justify-content: space-between;
+  }
+  #drawer .shop {
+    display: block;
+    margin: 12px 0 18px;
+    padding: 0 0 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  #drawer .nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+    margin: 0 0 22px;
+    gap: 5px;
+  }
+  #drawer .nav button {
+    white-space: normal;
+    min-height: 48px;
+    font-size: 15px;
+    margin: 0;
+    gap: 13px;
+  }
+  #drawer svg {
+    display: block;
+  }
+  #drawer .profile button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+  .drawerDate {
+    color: var(--quiet);
+    font-size: 13px;
+    padding-left: 8px;
+  }
+  #drawer .profile {
+    padding: 12px 6px 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #drawer[open] {
+      animation: slideIn 0.2s ease-out;
+    }
+    @keyframes slideIn {
+      from {
+        transform: translateX(-100%);
+      }
+      to {
+        transform: translateX(0);
+      }
+    }
+  }
+}
+@media screen and (max-width: 760px) {
+  .main .content {
+    padding: 20px 14px max(36px, env(safe-area-inset-bottom));
+  }
+  .shell .heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+    margin-bottom: 16px;
+  }
+  .heading .actions,
+  .recordActions,
+  .detailTools,
+  .trashActions,
+  .receipt-actions,
+  .formfoot,
+  .orderdetail .row-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+  }
+  .heading .actions:empty,
+  .recordActions:empty {
+    display: none;
+  }
+  :is(
+      .heading .actions,
+      .recordActions,
+      .trashActions,
+      .detailTools,
+      .formfoot,
+      .receipt-actions,
+      .orderdetail .row-actions
+    )
+    > :last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  :is(
+      .heading .actions,
+      .recordActions,
+      .trashActions,
+      .detailTools,
+      .formfoot,
+      .receipt-actions,
+      .orderdetail .row-actions
+    )
+    > * {
+    margin: 0;
+    min-width: 0;
+    white-space: normal;
+    justify-content: center;
+    font-size: 14px;
+    gap: 6px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .shell .simple-dashboard {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 12px;
+  }
+  .shell .metric {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    min-width: 0;
+    padding: 13px;
+    gap: 10px;
+  }
+  .shell .metric-top {
+    gap: 4px;
+    align-items: center;
+  }
+  .shell .metric-top svg {
+    flex: none;
+  }
+  .simple-dashboard .metric strong {
+    margin: 0;
+    font-size: clamp(20px, 6vw, 26px);
+  }
+  .desk {
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .scheduleTabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0 10px;
+    gap: 4px;
+  }
+  .scheduleTabs button {
+    justify-content: center;
+    white-space: normal;
+    gap: 4px;
+    font-size: 13px;
+    min-height: 46px;
+    padding: 8px 0;
+  }
+  .scheduleTabs button span {
+    padding: 1px 4px;
+  }
+  .shell .panelhead {
+    padding: 14px;
+    gap: 10px;
+  }
+  .panelhead .wide-search {
+    width: 100%;
+  }
+  .content table tr.recordRow {
+    padding: 16px 14px;
+  }
+  .content table .recordRow td:last-child:not(:first-child) {
+    padding: 12px 0 0;
+  }
+  .recordRow td .recordActions,
+  .recordRow td .row-actions {
+    width: 100%;
+  }
+  .content .recordRow td:first-child:has(> small) {
+    display: block;
+  }
+  .content .recordRow td:last-child:has(.recordActions:empty) {
+    display: none;
+  }
+  .content .recordRow td,
+  .person,
+  .today-order,
+  .shelfItem,
+  .recordSheet,
+  .product,
+  .modalhead,
+  .receipt-paper,
+  .billfoot {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .content .recordRow td .person > div,
+  .today-order > span,
+  .shelfItem > span,
+  .modalhead > div {
+    min-width: 0;
+  }
+  .shell .product .recordActions {
+    gap: 12px;
+  }
+  .content .product {
+    padding: 16px;
+  }
+  .payment-summary .metric {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .payment-summary .metric strong {
+    margin: 0;
+    font-size: 21px;
+  }
+}
+@media screen and (max-width: 360px) {
+  .main .topbar {
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .phoneLogo .brand img {
+    width: 27px;
+    height: 27px;
+  }
+  .scheduleTabs button {
+    flex-direction: column;
+    font-size: 12px;
+  }
+  .heading .actions button {
+    font-size: 13px;
+  }
+}
+
+@media screen and (max-width: 760px) {
+  #modal[open] {
+    width: min(100vw, 590px);
+    max-width: 100vw;
+    max-height: 96dvh;
+    border: 0;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+  #modal .modalhead {
+    padding: 18px 16px;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  #modal .modalhead button {
+    width: 44px;
+    height: 44px;
+  }
+  #modal .modalhead h2 {
+    font-size: 22px;
+    line-height: 1.3;
+  }
+  #modal form {
+    padding: 0 16px max(22px, env(safe-area-inset-bottom));
+  }
+  #modal .order-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  #modal .order-grid > *,
+  #modal label,
+  #modal .fields > *,
+  #modal .custom > *,
+  #modal input,
+  #modal select,
+  #modal textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
+  #modal :is(.fields, .contactForm label) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #modal .fields {
+    gap: 14px;
+  }
+  #modal .fields.measurements,
+  #modal .garment > .fields,
+  #modal .purchase-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 12px;
+  }
+  #modal .garment > .fields > label:has(select),
+  #modal .garment .fabricHint,
+  #modal .garment .textbtn,
+  #modal .garment > .fields > label:has([name="fabric_cm"]) {
+    grid-column: 1/-1;
+  }
+  #modal .garment,
+  #modal .purchase,
+  #modal .contactForm,
+  #modal .order-payment {
+    padding: 12px;
+  }
+  #modal .measuretitle {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  #modal .measurements .unit-help {
+    line-height: 1.5;
+  }
+  #modal .custom {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  #modal .custom label {
+    grid-column: 1;
+  }
+  #modal .custom button {
+    grid-column: 2;
+    grid-row: 1/3;
+    align-self: center;
+  }
+  #modal .purchase-grid .remove {
+    grid-column: 1/-1;
+    justify-self: end;
+    width: 44px;
+    background: #fff1ef;
+    border-radius: 9px;
+  }
+  #modal .purchase-grid output {
+    min-height: 46px;
+    line-height: 1.6;
+    display: flex;
+    align-items: center;
+  }
+  #modal .contactForm label {
+    margin: 0 0 10px;
+  }
+  #modal .orderdetail {
+    padding: 0 14px 22px;
+  }
+  #modal .receipt-paper {
+    margin: 0 14px;
+    padding: 12px;
+  }
+  #modal .orderdetail .slip {
+    margin: 0 0 14px;
+    padding: 9px;
+  }
+  #modal .receipt-actions {
+    padding: 16px 14px;
+  }
+  #modal .measure-chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #modal .measure-chips span {
+    display: grid;
+    gap: 4px;
+  }
+  #modal .receipt-row {
+    gap: 10px;
+  }
+  #modal .receipt-row .directDelete {
+    margin-left: auto;
+  }
+  #modal .receipt-paper .mast .brand {
+    font-size: 21px;
+  }
+  #modal .purchasePaper :is(table, tbody, tr, td) {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #modal .purchasePaper thead {
+    display: none;
+  }
+  #modal .purchasePaper tr {
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+  #modal .purchasePaper td {
+    border: 0;
+    display: grid;
+    grid-template-columns: 36% minmax(0, 1fr);
+    padding: 4px 0;
+  }
+  #modal .purchasePaper td small {
+    grid-column: 2;
+  }
+  #modal .purchasePaper td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  #modal .formfoot:has(button:nth-child(3)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #modal .formfoot button,
+  #modal .detailTools button,
+  #modal .receipt-actions button {
+    width: 100%;
+    margin: 0;
+    min-height: 46px;
+  }
+  #modal .photoTile {
+    min-width: 0;
+  }
+}
+@media screen and (max-width: 540px) {
+  #modal[open] {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+  }
+  #modal .modalhead {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: white;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 14px;
+    padding: 14px 16px;
+  }
+  #modal .order-grid .section-label:first-child {
+    border: 0;
+    margin: 0;
+    padding-top: 0;
+  }
+  #modal .formfoot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #modal .formfoot .primary {
+    grid-row: 1;
+  }
+  #modal .recordSheet .recordRow {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  #modal .recordSheet .recordRow > div {
+    grid-column: 1/-1;
+  }
+}
+
+@media screen and (max-height: 500px) {
+  #modal .modalhead {
+    position: static;
+  }
+  .main .topbar {
+    position: static;
+  }
+}
+@media screen and (max-width: 760px) {
+  #modal .modalhead p {
+    max-height: 15dvh;
+    overflow: auto;
+  }
+  #modal form input[type="date"] {
+    appearance: none;
+    min-height: 48px;
+  }
+  #modal .formfoot button svg,
+  .actions button svg {
+    flex: none;
+  }
+  #modal .recordSheet .detailTools h3 {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  #modal .recordSheet .detailTools:has(h3) {
+    grid-template-columns: 1fr;
+  }
+  #modal .order-grid .measurements label {
+    overflow-wrap: anywhere;
+  }
 }
